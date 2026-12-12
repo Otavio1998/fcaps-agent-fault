@@ -1,29 +1,134 @@
-#version: '3.8'
-
 services:
-    router:
-        image: python:3.11-slim
-        container_name: net_router 
-        cap_add: 
-            - NET_ADMIN
-        command: >
-                bash -c "apt-get update && apt-get install -y iputils-ping iproute2  && tail -f dev/null"
-        networks:
-                - primary_net
-                - backup_net
+  h1:
+    image: python:3.11-slim
+    container_name: h1
+    cap_add:
+      - NET_ADMIN
+    command: >
+      sh -c "apt-get update &&
+             apt-get install -y --no-install-recommends iproute2 iputils-ping &&
+             rm -rf /var/lib/apt/lists/* &&
+             ip addr add 10.0.10.2/24 dev eth0 &&
+             ip route replace default via 10.0.10.1 dev eth0 &&
+             sleep infinity"
+    networks:
+      net_h1_r1:
+        ipv4_address: 10.0.10.2
 
-    client:
-        image: python:3.11-slim
-        container_name: net_client
-        command: >
-            bash -c "apt-get update && apt-get install -y iputils-ping iproute2 && tail -f dev/null"
-        networks: 
-            - primary_net
+  r1:
+    image: python:3.11-slim
+    container_name: r1
+    cap_add:
+      - NET_ADMIN
+    sysctls:
+      net.ipv4.ip_forward: "1"
+    command: >
+      sh -c "apt-get update &&
+             apt-get install -y --no-install-recommends iproute2 iputils-ping &&
+             rm -rf /var/lib/apt/lists/* &&
+             ip addr add 10.0.10.1/24 dev eth0 &&
+             ip addr add 10.0.12.1/24 dev eth1 &&
+             ip addr add 10.0.13.1/24 dev eth2 &&
+             ip route replace 10.0.20.0/24 via 10.0.12.2 dev eth1 &&
+             sleep infinity"
+    networks:
+      net_h1_r1:
+        ipv4_address: 10.0.10.1
+      net_r1_r2:
+        ipv4_address: 10.0.12.1
+      net_r1_r3:
+        ipv4_address: 10.0.13.1
+
+  r2:
+    image: python:3.11-slim
+    container_name: r2
+    cap_add:
+      - NET_ADMIN
+    sysctls:
+      net.ipv4.ip_forward: "1"
+    command: >
+      sh -c "apt-get update &&
+             apt-get install -y --no-install-recommends iproute2 iputils-ping &&
+             rm -rf /var/lib/apt/lists/* &&
+             ip addr add 10.0.12.2/24 dev eth0 &&
+             ip addr add 10.0.22.1/24 dev eth1 &&
+             ip route replace 10.0.10.0/24 via 10.0.12.1 dev eth0 &&
+             ip route replace 10.0.20.0/24 via 10.0.22.2 dev eth1 &&
+             sleep infinity"
+    networks:
+      net_r1_r2:
+        ipv4_address: 10.0.12.2
+      net_r2_h2:
+        ipv4_address: 10.0.22.1
+
+  r3:
+    image: python:3.11-slim
+    container_name: r3
+    cap_add:
+      - NET_ADMIN
+    sysctls:
+      net.ipv4.ip_forward: "1"
+    command: >
+      sh -c "apt-get update &&
+             apt-get install -y --no-install-recommends iproute2 iputils-ping &&
+             rm -rf /var/lib/apt/lists/* &&
+             ip addr add 10.0.13.2/24 dev eth0 &&
+             ip addr add 10.0.23.1/24 dev eth1 &&
+             ip route replace 10.0.10.0/24 via 10.0.13.1 dev eth0 &&
+             ip route replace 10.0.20.0/24 via 10.0.23.2 dev eth1 &&
+             sleep infinity"
+    networks:
+      net_r1_r3:
+        ipv4_address: 10.0.13.2
+      net_r3_h2:
+        ipv4_address: 10.0.23.1
+
+  h2:
+    image: python:3.11-slim
+    container_name: h2
+    cap_add:
+      - NET_ADMIN
+    command: >
+      sh -c "apt-get update &&
+             apt-get install -y --no-install-recommends iproute2 iputils-ping &&
+             rm -rf /var/lib/apt/lists/* &&
+             ip addr add 10.0.20.2/24 dev eth0 &&
+             ip addr add 10.0.22.2/24 dev eth1 &&
+             ip addr add 10.0.23.2/24 dev eth2 &&
+             ip route replace 10.0.10.0/24 via 10.0.22.1 dev eth1 &&
+             sleep infinity"
+    networks:
+      net_h2_main:
+        ipv4_address: 10.0.20.2
+      net_r2_h2:
+        ipv4_address: 10.0.22.2
+      net_r3_h2:
+        ipv4_address: 10.0.23.2
+
 networks:
-    primary_net:
-        driver: bridge
-    backup_net:
-        driver: bridge
-
+  net_h1_r1:
+    ipam:
+      config:
+        - subnet: 10.0.10.0/24
+  net_r1_r2:
+    ipam:
+      config:
+        - subnet: 10.0.12.0/24
+  net_r1_r3:
+    ipam:
+      config:
+        - subnet: 10.0.13.0/24
+  net_r2_h2:
+    ipam:
+      config:
+        - subnet: 10.0.22.0/24
+  net_r3_h2:
+    ipam:
+      config:
+        - subnet: 10.0.23.0/24
+  net_h2_main:
+    ipam:
+      config:
+        - subnet: 10.0.20.0/24
 
 
