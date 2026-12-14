@@ -4,16 +4,16 @@ services:
     container_name: h1
     cap_add:
       - NET_ADMIN
+    networks:
+      net_10:
+        ipv4_address: 10.0.10.10
     command: >
       sh -c "apt-get update &&
-             apt-get install -y --no-install-recommends iproute2 iputils-ping &&
+             DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends iproute2 iputils-ping &&
              rm -rf /var/lib/apt/lists/* &&
-             ip addr add 10.0.10.2/24 dev eth0 &&
-             ip route replace default via 10.0.10.1 dev eth0 &&
+             ip addr replace 10.0.10.10/24 dev eth0 &&
+             ip route replace 10.0.20.0/24 via 10.0.10.2 &&
              sleep infinity"
-    networks:
-      net_h1_r1:
-        ipv4_address: 10.0.10.2
 
   r1:
     image: python:3.11-slim
@@ -21,23 +21,20 @@ services:
     cap_add:
       - NET_ADMIN
     sysctls:
-      net.ipv4.ip_forward: "1"
+      - net.ipv4.ip_forward=1
+    networks:
+      net_10:
+        ipv4_address: 10.0.10.2
+      net_12:
+        ipv4_address: 10.0.12.2
+      net_13:
+        ipv4_address: 10.0.13.2
     command: >
       sh -c "apt-get update &&
-             apt-get install -y --no-install-recommends iproute2 iputils-ping &&
+             DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends iproute2 iputils-ping &&
              rm -rf /var/lib/apt/lists/* &&
-             ip addr add 10.0.10.1/24 dev eth0 &&
-             ip addr add 10.0.12.1/24 dev eth1 &&
-             ip addr add 10.0.13.1/24 dev eth2 &&
-             ip route replace 10.0.20.0/24 via 10.0.12.2 dev eth1 &&
+             ip route replace 10.0.20.0/24 via 10.0.12.3 &&
              sleep infinity"
-    networks:
-      net_h1_r1:
-        ipv4_address: 10.0.10.1
-      net_r1_r2:
-        ipv4_address: 10.0.12.1
-      net_r1_r3:
-        ipv4_address: 10.0.13.1
 
   r2:
     image: python:3.11-slim
@@ -45,21 +42,18 @@ services:
     cap_add:
       - NET_ADMIN
     sysctls:
-      net.ipv4.ip_forward: "1"
+      - net.ipv4.ip_forward=1
+    networks:
+      net_12:
+        ipv4_address: 10.0.12.3
+      net_20:
+        ipv4_address: 10.0.20.2
     command: >
       sh -c "apt-get update &&
-             apt-get install -y --no-install-recommends iproute2 iputils-ping &&
+             DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends iproute2 iputils-ping &&
              rm -rf /var/lib/apt/lists/* &&
-             ip addr add 10.0.12.2/24 dev eth0 &&
-             ip addr add 10.0.22.1/24 dev eth1 &&
-             ip route replace 10.0.10.0/24 via 10.0.12.1 dev eth0 &&
-             ip route replace 10.0.20.0/24 via 10.0.22.2 dev eth1 &&
+             ip route replace 10.0.10.0/24 via 10.0.12.2 &&
              sleep infinity"
-    networks:
-      net_r1_r2:
-        ipv4_address: 10.0.12.2
-      net_r2_h2:
-        ipv4_address: 10.0.22.1
 
   r3:
     image: python:3.11-slim
@@ -67,68 +61,59 @@ services:
     cap_add:
       - NET_ADMIN
     sysctls:
-      net.ipv4.ip_forward: "1"
+      - net.ipv4.ip_forward=1
+    networks:
+      net_13:
+        ipv4_address: 10.0.13.3
+      net_20:
+        ipv4_address: 10.0.20.3
     command: >
       sh -c "apt-get update &&
-             apt-get install -y --no-install-recommends iproute2 iputils-ping &&
+             DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends iproute2 iputils-ping &&
              rm -rf /var/lib/apt/lists/* &&
-             ip addr add 10.0.13.2/24 dev eth0 &&
-             ip addr add 10.0.23.1/24 dev eth1 &&
-             ip route replace 10.0.10.0/24 via 10.0.13.1 dev eth0 &&
-             ip route replace 10.0.20.0/24 via 10.0.23.2 dev eth1 &&
+             ip route replace 10.0.10.0/24 via 10.0.13.2 &&
              sleep infinity"
-    networks:
-      net_r1_r3:
-        ipv4_address: 10.0.13.2
-      net_r3_h2:
-        ipv4_address: 10.0.23.1
 
   h2:
     image: python:3.11-slim
     container_name: h2
     cap_add:
       - NET_ADMIN
+    networks:
+      net_20:
+        ipv4_address: 10.0.20.10
     command: >
       sh -c "apt-get update &&
-             apt-get install -y --no-install-recommends iproute2 iputils-ping &&
+             DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends iproute2 iputils-ping &&
              rm -rf /var/lib/apt/lists/* &&
-             ip addr add 10.0.20.2/24 dev eth0 &&
-             ip addr add 10.0.22.2/24 dev eth1 &&
-             ip addr add 10.0.23.2/24 dev eth2 &&
-             ip route replace 10.0.10.0/24 via 10.0.22.1 dev eth1 &&
+             ip addr replace 10.0.20.10/24 dev eth0 &&
+             ip route replace 10.0.10.0/24 via 10.0.20.2 &&
              sleep infinity"
-    networks:
-      net_h2_main:
-        ipv4_address: 10.0.20.2
-      net_r2_h2:
-        ipv4_address: 10.0.22.2
-      net_r3_h2:
-        ipv4_address: 10.0.23.2
 
 networks:
-  net_h1_r1:
+  net_10:
+    driver: bridge
     ipam:
       config:
         - subnet: 10.0.10.0/24
-  net_r1_r2:
+          gateway: 10.0.10.1
+  net_12:
+    driver: bridge
     ipam:
       config:
         - subnet: 10.0.12.0/24
-  net_r1_r3:
+          gateway: 10.0.12.1
+  net_13:
+    driver: bridge
     ipam:
       config:
         - subnet: 10.0.13.0/24
-  net_r2_h2:
-    ipam:
-      config:
-        - subnet: 10.0.22.0/24
-  net_r3_h2:
-    ipam:
-      config:
-        - subnet: 10.0.23.0/24
-  net_h2_main:
+          gateway: 10.0.13.1
+  net_20:
+    driver: bridge
     ipam:
       config:
         - subnet: 10.0.20.0/24
+          gateway: 10.0.20.1
 
 
